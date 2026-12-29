@@ -41,6 +41,8 @@
     .match { min-height:56px; margin-top:8px; padding:10px; border:1px solid var(--line); border-radius:3px; background:var(--bg); }
     .match span { display:block; }
     .match span + span { margin-top:5px; color:var(--muted); }
+    .admin-link { display:inline-flex; margin-top:18px; color:var(--muted); font-size:12px; }
+    .admin-link:hover { color:var(--red); }
     @media(max-width:700px) { .form { grid-template-columns:1fr; } .rounds { grid-template-columns:1fr; } }
   </style>
 </head>
@@ -55,6 +57,7 @@
     <p class="eyebrow">RLCCREW Turnieje</p>
     <h1>Zapis <span>1v1</span></h1>
     <p class="intro">Podaj nick z Rocket League i nick Discord. Zapis będzie widoczny publicznie.</p>
+    <a class="admin-link" href="rlccrewturniejadmin.html">Panel administratora →</a>
     <section class="panel">
       <h2>Zapisz się do turnieju</h2>
       <form class="form" id="registration-form">
@@ -88,18 +91,33 @@
 
     function buildBracket(players) {
       bracketRounds.replaceChildren();
-      const rounds = [
-        { title: "Półfinały", matches: [] },
-        { title: "Finał", matches: [] }
-      ];
-      const matchCount = Math.max(1, Math.floor(players.length / 2));
+      const participants = players.map(player => player.rocket_nick);
+      const rounds = [];
+      const matchCount = Math.max(1, Math.ceil(participants.length / 2));
+      const firstRound = [];
+
       for (let index = 0; index < matchCount; index += 1) {
-        rounds[0].matches.push([
-          players[index * 2]?.rocket_nick || "Oczekiwanie",
-          players[index * 2 + 1]?.rocket_nick || "Oczekiwanie"
+        firstRound.push([
+          participants[index * 2] || "Wolny awans",
+          participants[index * 2 + 1] || "Wolny awans"
         ]);
       }
-      rounds[1].matches.push(["Zwycięzca półfinału 1", "Zwycięzca półfinału 2"]);
+      rounds.push({ title: "Runda 1", matches: firstRound });
+
+      const remainingRounds = Math.max(1, Math.ceil(Math.log2(Math.max(participants.length, 2))));
+      for (let roundIndex = 1; roundIndex < remainingRounds; roundIndex += 1) {
+        const currentMatches = Math.max(1, Math.ceil(matchCount / (2 ** roundIndex)));
+        const matches = Array.from({ length: currentMatches }, (_, index) => [
+          `Zwycięzca meczu ${index * 2 + 1}`,
+          `Zwycięzca meczu ${index * 2 + 2}`
+        ]);
+        rounds.push({ title: `Runda ${roundIndex + 1}`, matches });
+      }
+
+      if (participants.length > 0 && rounds.length > 1) {
+        rounds[rounds.length - 1].title = "Finał";
+      }
+
       rounds.forEach(round => {
         const column = document.createElement("div");
         column.className = "round";
@@ -121,33 +139,35 @@
     }
 
     async function loadParticipants() {
-      const { data, error } = await supabase
-        .from("tournament_entries")
-        .select("rocket_nick, discord_nick")
-        .eq("tournament", "rlc-1v1")
-        .order("created_at", { ascending: true });
+      participantList.textContent = "Ładowanie zapisów…";
+      try {
+        const { data, error } = await supabase
+          .from("tournament_entries")
+          .select("rocket_nick, discord_nick")
+          .eq("tournament", "rlc-1v1")
+          .order("created_at", { ascending: true });
 
-      if (error) {
-        participantList.textContent = `Nie udało się pobrać zapisów: ${error.message}`;
+        if (error) throw error;
+
+        participantList.replaceChildren();
+        if (!data || !data.length) participantList.textContent = "Brak zapisanych graczy.";
+        (data || []).forEach((player, index) => {
+          const row = document.createElement("div");
+          row.className = "participant";
+          const number = document.createElement("strong");
+          number.textContent = String(index + 1).padStart(2, "0");
+          const rocket = document.createElement("strong");
+          rocket.textContent = player.rocket_nick;
+          const discord = document.createElement("span");
+          discord.textContent = `Discord: ${player.discord_nick}`;
+          row.append(number, rocket, discord);
+          participantList.append(row);
+        });
+        buildBracket(data || []);
+      } catch (error) {
+        participantList.textContent = `Nie udało się pobrać zapisów: ${error.message || error}`;
         buildBracket([]);
-        return;
       }
-
-      participantList.replaceChildren();
-      if (!data.length) participantList.textContent = "Brak zapisanych graczy.";
-      data.forEach((player, index) => {
-        const row = document.createElement("div");
-        row.className = "participant";
-        const number = document.createElement("strong");
-        number.textContent = String(index + 1).padStart(2, "0");
-        const rocket = document.createElement("strong");
-        rocket.textContent = player.rocket_nick;
-        const discord = document.createElement("span");
-        discord.textContent = `Discord: ${player.discord_nick}`;
-        row.append(number, rocket, discord);
-        participantList.append(row);
-      });
-      buildBracket(data);
     }
 
     form.addEventListener("submit", async event => {
