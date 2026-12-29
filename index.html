@@ -1,0 +1,554 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080809">
+  <meta name="description" content="RLCTEAM — ekipa Rocket League. Szybka rotacja, wspólna gra i walka o każdą piłkę.">
+  <title>RLCTEAM — Rocket League</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #080809;
+      --panel: #111113;
+      --panel-raised: #18181b;
+      --text: #f7f5f5;
+      --muted: #9c999d;
+      --red: #ff252d;
+      --red-dark: #a90c16;
+      --line: rgba(255,255,255,.12);
+      --content: 1160px;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; text-decoration: none; }
+    a:focus-visible { outline: 2px solid var(--red); outline-offset: 5px; }
+    .wrap { width: min(var(--content), calc(100% - 48px)); margin-inline: auto; }
+    .topbar { position: absolute; z-index: 3; inset: 0 0 auto; border-bottom: 1px solid var(--line); }
+    .nav { min-height: 82px; display: flex; align-items: center; justify-content: space-between; gap: 28px; }
+    .brand { display: inline-flex; align-items: center; gap: 12px; }
+    .brand-logo { width: 76px; height: 54px; filter: drop-shadow(0 0 12px rgba(255,37,45,.26)); }
+    .brand-name { font-size: 13px; font-weight: 850; letter-spacing: .2em; }
+    .nav-links { display: flex; align-items: center; gap: 34px; color: #d0cdd0; font-size: 13px; }
+    .nav-links a:hover { color: var(--red); }
+    .discord-link { display: inline-flex; align-items: center; gap: 8px; }
+    .discord-link svg, .button .discord-icon { width: 18px; height: 18px; flex: 0 0 auto; }
+    .button .discord-icon { width: 17px; height: 17px; }
+    .nav-login { padding: 9px 13px; border: 1px solid var(--line); border-radius: 3px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+    .nav-login:hover { border-color: var(--red); color: var(--text); }
+    .profile-button { position: relative; width: 42px; height: 42px; padding: 3px; border: 0; border-radius: 50%; background: conic-gradient(from 45deg, #ff252d, #ff252d 26%, #151518 26%, #151518 43%, #ff252d 43%, #ff252d 72%, #151518 72%, #151518 88%, #ff252d 88%); color: var(--text); cursor: pointer; overflow: visible; transition: transform .25s ease, filter .25s ease; box-shadow: 0 0 0 2px rgba(255,37,45,.18); }
+    .profile-button::before { position: absolute; inset: -4px; border: 2px solid transparent; border-top-color: #ff252d; border-right-color: rgba(255,37,45,.35); border-radius: 50%; content: ""; opacity: .75; transition: opacity .2s ease; }
+    .profile-button:hover { transform: scale(1.1) rotate(-4deg); filter: drop-shadow(0 0 8px rgba(255,37,45,.65)); }
+    .profile-button:hover::before { opacity: 1; animation: profile-spin 1.1s linear infinite; }
+    .profile-button:active { transform: scale(.96); }
+    .profile-button.is-opening { animation: profile-pop-ring .65s ease; }
+    .profile-button.is-opening::before { opacity: 1; animation: profile-spin .55s linear infinite; }
+    .profile-button img { width: 100%; height: 100%; display: block; border: 2px solid #080809; border-radius: 50%; object-fit: cover; }
+    .profile-button img[hidden] { display: none; }
+    .profile-menu { position: absolute; top: calc(100% + 12px); right: 0; width: 220px; padding: 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); box-shadow: 0 18px 45px rgba(0,0,0,.45); }
+    .profile-menu[hidden] { display: none; }
+    .profile-menu strong, .profile-menu span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .profile-menu strong { color: var(--text); font-size: 13px; }
+    .profile-menu span { margin-top: 3px; color: var(--muted); font-size: 11px; }
+    .profile-menu button { width: 100%; margin-top: 10px; padding: 8px; border: 1px solid var(--line); border-radius: 3px; background: transparent; color: var(--text); font: inherit; cursor: pointer; }
+    .profile-menu button:hover { border-color: var(--red); }
+    .nav-profile { position: relative; display: none; }
+    .nav-profile.is-visible { display: block; }
+    @keyframes profile-spin { to { transform: rotate(360deg); } }
+    @keyframes profile-pop { 0% { opacity: 0; transform: translateY(-8px) scale(.92); } 100% { opacity: 1; transform: translateY(0) scale(1); } }
+    @keyframes profile-pop-ring { 0%, 100% { transform: scale(1); } 35% { transform: scale(1.16) rotate(8deg); } 70% { transform: scale(.98) rotate(-5deg); } }
+    .profile-menu.is-open { animation: profile-pop .18s ease-out; }
+    .hero {
+      min-height: 760px;
+      min-height: min(850px, 100svh);
+      position: relative;
+      display: flex;
+      align-items: center;
+      overflow: hidden;
+      isolation: isolate;
+      background:
+        radial-gradient(ellipse at 74% 58%, rgba(161,16,27,.24), transparent 34%),
+        linear-gradient(110deg, #080809 26%, #0c090b 68%, #13090b);
+    }
+    .hero::before {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      inset: 0;
+      opacity: .2;
+      background-image: linear-gradient(rgba(255,255,255,.05) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.05) 1px, transparent 1px);
+      background-size: 64px 64px;
+      mask-image: linear-gradient(90deg, transparent, #000 65%);
+    }
+    .hero-inner { position: relative; z-index: 1; padding-top: 85px; }
+    .eyebrow { display: inline-flex; align-items: center; gap: 10px; margin: 0 0 20px; color: var(--red); font-size: 11px; font-weight: 800; letter-spacing: .18em; text-transform: uppercase; }
+    .eyebrow::before { content: ""; width: 24px; height: 1px; background: currentColor; }
+    h1, h2, h3, p { margin-top: 0; }
+    h1 { max-width: 760px; margin-bottom: 18px; font-size: clamp(52px, 8vw, 100px); line-height: .9; font-style: italic; font-weight: 950; letter-spacing: -.075em; text-transform: uppercase; }
+    h1 span { display: block; color: var(--red); }
+    .hero-copy { max-width: 360px; margin-bottom: 30px; color: #b7b2b6; font-size: 16px; }
+    .hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
+    .button { display: inline-flex; min-height: 49px; align-items: center; justify-content: center; gap: 11px; padding: 0 21px; border: 1px solid var(--red); border-radius: 3px; background: var(--red); color: #fff; font-size: 12px; font-weight: 850; letter-spacing: .08em; text-transform: uppercase; transition: transform .2s ease, background .2s ease; }
+    .button:hover { transform: translateY(-2px); background: #e51420; }
+    .button svg { width: 16px; height: 16px; }
+    .button-secondary { border-color: var(--line); background: rgba(255,255,255,.03); }
+    .button-secondary:hover { border-color: var(--red); background: rgba(255,37,45,.08); }
+    .hero-emblem {
+      position: absolute;
+      z-index: 0;
+      width: min(47vw, 610px);
+      right: max(2vw, calc((100vw - var(--content)) / 2 - 20px));
+      top: 50%;
+      transform: translateY(-41%) rotate(-7deg);
+      opacity: .92;
+      filter: drop-shadow(0 20px 65px rgba(255,20,35,.28));
+    }
+    .about { padding: 110px 0 120px; }
+    .about-grid { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; }
+    h2 { margin-bottom: 18px; font-size: clamp(38px, 5vw, 60px); line-height: .99; font-style: italic; font-weight: 850; letter-spacing: -.065em; text-transform: uppercase; }
+    .stats { padding: 95px 0; border-top: 1px solid var(--line); }
+    .stats-inner { max-width: 760px; margin-inline: auto; text-align: center; }
+    .stats-inner h2 { margin-bottom: 12px; }
+    .stats-inner > p { color: var(--muted); }
+    .stats-form { display: grid; grid-template-columns: 1fr 1.5fr auto; gap: 10px; margin-top: 28px; }
+    .stats-form select, .stats-form input { width: 100%; min-height: 49px; padding: 0 13px; border: 1px solid var(--line); border-radius: 3px; background: var(--panel); color: var(--text); font: inherit; }
+    .stats-form input:focus-visible, .stats-form select:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+    .stats-status { min-height: 24px; margin-top: 14px; color: var(--muted); font-size: 13px; }
+    .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 22px; text-align: left; }
+    .stat-card { padding: 17px; border: 1px solid var(--line); border-radius: 3px; background: var(--panel); }
+    .stat-card strong { display: block; color: var(--text); font-size: 22px; line-height: 1.2; }
+    .stat-card span { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .08em; }
+    .about-art { position: relative; width: min(100%, 760px); min-height: 310px; margin-inline: auto; display: grid; place-items: center; overflow: hidden; background: radial-gradient(ellipse at center, rgba(188,17,28,.2), transparent 55%), transparent; }
+    .about-logo { position: relative; z-index: 1; width: 66%; max-width: 360px; opacity: .18; filter: drop-shadow(0 0 25px rgba(255,37,45,.4)); }
+    .auth-dialog { width: min(440px, calc(100% - 32px)); padding: 0; border: 1px solid rgba(255,37,45,.4); background: var(--panel); color: var(--text); }
+    .auth-dialog::backdrop { background: rgba(0,0,0,.78); backdrop-filter: blur(5px); }
+    .auth-dialog [hidden] { display: none !important; }
+    .auth-content { position: relative; padding: 32px; }
+    .auth-content h2 { margin-bottom: 10px; font-size: 32px; }
+    .auth-content > p:not(.eyebrow) { color: var(--muted); font-size: 13px; }
+    .auth-close { position: absolute; top: 14px; right: 16px; border: 0; background: transparent; color: var(--muted); font-size: 25px; cursor: pointer; }
+    .auth-providers { display: grid; gap: 10px; margin-top: 21px; }
+    .auth-providers .button { width: 100%; }
+    .auth-providers .button:disabled { cursor: not-allowed; opacity: .48; transform: none; }
+    .auth-email { display: grid; gap: 11px; margin-top: 21px; }
+    .auth-email-form { display: grid; gap: 9px; }
+    .auth-email-form label { color: var(--muted); font-size: 12px; }
+    .auth-email-form input { width: 100%; min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 3px; background: var(--bg); color: var(--text); font: inherit; }
+    .auth-email-form input:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+    .auth-email-form .button { width: 100%; margin-top: 5px; }
+    .auth-email-form .button:disabled, .auth-mode-toggle:disabled { cursor: not-allowed; opacity: .48; }
+    .auth-mode-toggle { padding: 5px; border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 12px; cursor: pointer; }
+    .auth-mode-toggle:hover { color: var(--text); }
+    .auth-divider { display: flex; align-items: center; gap: 12px; margin-top: 19px; color: var(--muted); font-size: 11px; }
+    .auth-divider::before, .auth-divider::after { height: 1px; flex: 1; background: var(--line); content: ""; }
+    .auth-status { min-height: 42px; margin: 17px 0 0 !important; color: #d5d0d3 !important; font-size: 12px !important; }
+    footer { border-top: 1px solid var(--line); }
+    .footer-inner { min-height: 82px; display: flex; align-items: center; justify-content: space-between; gap: 20px; color: var(--muted); font-size: 11px; }
+    .footer-inner p { margin: 0; }
+    .footer-brand { color: var(--text); font-size: 12px; font-weight: 900; letter-spacing: .18em; }
+    @media (max-width: 760px) {
+      .wrap { width: min(var(--content), calc(100% - 36px)); }
+      .nav { min-height: 72px; }
+      .brand-logo { width: 54px; height: 40px; }
+      .brand-name { font-size: 10px; letter-spacing: .1em; }
+      .nav-links { gap: 16px; font-size: 11px; }
+      .nav-links a[href="#o-nas"] { display: none; }
+      .nav-links a:nth-child(2) { display: none; }
+
+      .nav-login { padding: 7px 9px; }
+      .profile-button { width: 38px; height: 38px; }
+      .hero { min-height: 740px; min-height: min(790px, 100svh); }
+      .hero-inner { padding-top: 64px; }
+      .hero-emblem { width: 83vw; right: -25vw; top: 61%; opacity: .38; }
+      .hero-copy { max-width: 390px; font-size: 14px; }
+      .about { padding: 76px 0; }
+
+      .stats { padding: 76px 0; }
+      .stats-form { grid-template-columns: 1fr; }
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+      .about-art { min-height: 230px; }
+      .footer-inner { min-height: 72px; }
+    }
+    @media (max-width: 390px) {
+      .nav-links { gap: 7px; font-size: 10px; }
+      .nav-links a:first-child { display: none; }
+      .nav-login { padding: 7px 8px; }
+      .brand-logo { width: 50px; height: 38px; }
+      h1 { font-size: 39px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <nav class="nav wrap" aria-label="Nawigacja główna">
+      <a class="brand" href="#start" aria-label="RLCCREW — strona główna">
+        <svg class="brand-logo" viewBox="0 0 320 150" role="img" aria-label="Logo RLCCREW">
+          <defs><linearGradient id="logo-color" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".48" stop-color="#eee9e9"/><stop offset=".55" stop-color="#ff5057"/><stop offset="1" stop-color="#ff101d"/></linearGradient></defs>
+          <text x="154" y="106" text-anchor="middle" fill="url(#logo-color)" font-family="Arial Black, Impact, sans-serif" font-size="100" font-style="italic" font-weight="900" letter-spacing="-9">RLC</text>
+          <path d="M12 82 304 49 274 69 44 92Z" fill="#080809"/>
+          <text x="171" y="76" text-anchor="middle" fill="#fff" font-family="Arial, sans-serif" font-size="18" font-weight="900">crew</text>
+        </svg>
+        <span class="brand-name">RLCCREW</span>
+      </a>
+      <div class="nav-links">
+        <a href="rlccrewturnieje.html">Turnieje</a>
+        <a href="#statystyki">Statystyki</a>
+        <a class="discord-link" href="https://discord.gg/5vS7Gjc6w" target="_blank" rel="noopener noreferrer" aria-label="Dołącz do Discorda">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M20.32 4.37A19.8 19.8 0 0 0 15.46 3l-.24.49a18.4 18.4 0 0 1 4.05 1.22 16.4 16.4 0 0 0-13.54 0A18.4 18.4 0 0 1 9.78 3.49L9.54 3a19.8 19.8 0 0 0-4.86 1.37C1.86 8.1 1.15 11.73 1.47 15.32a19.9 19.9 0 0 0 6.02 3.04l1.23-1.99a12.7 12.7 0 0 1-1.94-.93l.47-.37c3.76 1.73 7.83 1.73 11.54 0l.48.37c-.63.36-1.28.68-1.95.93l1.23 1.99a19.9 19.9 0 0 0 6.02-3.04c.38-4.16-.65-7.76-3.25-10.95ZM8.55 13.2c-1.13 0-2.05-1.04-2.05-2.32 0-1.28.9-2.32 2.05-2.32 1.15 0 2.07 1.05 2.05 2.32 0 1.28-.9 2.32-2.05 2.32Zm6.9 0c-1.13 0-2.05-1.04-2.05-2.32 0-1.28.9-2.32 2.05-2.32 1.15 0 2.07 1.05 2.05 2.32 0 1.28-.9 2.32-2.05 2.32Z"/>
+          </svg>
+          <span>Discord</span>
+          <span aria-hidden="true">↗</span>
+        </a>
+        <button class="nav-login" type="button" id="open-login">Logowanie</button>
+        <div class="nav-profile" id="nav-profile">
+          <button class="profile-button" type="button" id="profile-button" aria-label="Otwórz profil Discord" aria-expanded="false">
+            <img id="profile-avatar" alt="" hidden>
+          </button>
+          <div class="profile-menu" id="profile-menu" hidden>
+            <strong id="profile-name"></strong>
+            <span id="profile-email"></span>
+            <button type="button" id="profile-logout">Wyloguj</button>
+          </div>
+        </div>
+      </div>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero" id="start">
+      <div class="hero-inner wrap">
+        <p class="eyebrow">Rocket League Crew PL</p>
+        <h1>Wbijajcie na<br>nasz serwer<br><span>Discord</span></h1>
+        <p class="hero-copy">RLC TEAM — drużyna Rocket League. Prowadzimy live'y na naszym TikToku i gramy z widzami.</p>
+        <div class="hero-actions">
+          <a class="button" href="https://discord.gg/5vS7Gjc6w" target="_blank" rel="noopener noreferrer">Wbijaj na Discord <span aria-hidden="true">↗</span></a>
+        </div>
+      </div>
+      <svg class="hero-emblem" viewBox="0 0 620 400" aria-hidden="true">
+        <defs>
+          <linearGradient id="car-paint" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff"/><stop offset=".42" stop-color="#d9d4d7"/><stop offset=".45" stop-color="#ff4b53"/><stop offset="1" stop-color="#a30010"/></linearGradient>
+          <linearGradient id="trail" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#ff1d2b" stop-opacity="0"/><stop offset="1" stop-color="#ff1d2b" stop-opacity=".85"/></linearGradient>
+          <filter id="glow"><feGaussianBlur stdDeviation="13"/></filter>
+        </defs>
+        <path d="M32 286 252 239 420 258 600 220 432 290 209 314Z" fill="url(#trail)" opacity=".8"/>
+        <ellipse cx="371" cy="315" rx="180" ry="25" fill="#ff1726" opacity=".28" filter="url(#glow)"/>
+        <path d="m177 270 43-53 93-20 87 18 42 46 69 17-17 47-90 13-38-31-132-8-35 33-73-9-24-31Z" fill="url(#car-paint)" stroke="#fff" stroke-opacity=".46" stroke-width="3"/>
+        <path d="m247 217 67-14 68 15 28 38-185-4Z" fill="#111114" stroke="#ff7278" stroke-opacity=".65" stroke-width="3"/>
+        <path d="m264 222 50-10 15 31-76-1Zm77-9 37 8 20 24h-43Z" fill="#b9dbe5" fill-opacity=".72"/>
+        <path d="m172 273-98-28 60 41-53 17 89 8Zm340-7 75 13-59 13 40 22-93-11Z" fill="#ff2834"/>
+        <path d="M193 286h287" stroke="#fff" stroke-opacity=".55" stroke-width="3"/>
+        <circle cx="231" cy="310" r="37" fill="#09090b" stroke="#6b676b" stroke-width="5"/><circle cx="231" cy="310" r="17" fill="#ff2935"/>
+        <circle cx="431" cy="310" r="37" fill="#09090b" stroke="#6b676b" stroke-width="5"/><circle cx="431" cy="310" r="17" fill="#ff2935"/>
+        <path d="m260 350-65 19m24-29-96 15m336-2 74 14" stroke="#ff252d" stroke-width="5" stroke-linecap="round" opacity=".65"/>
+      </svg>
+    </section>
+
+    <section class="stats" id="statystyki">
+      <div class="stats-inner wrap">
+        <p class="eyebrow">Rocket League Tracker</p>
+        <h2>Sprawdź statystyki</h2>
+        <p>Wybierz platformę i wpisz nick, aby otworzyć profil Tracker Network.</p>
+        <form class="stats-form" id="stats-form">
+          <select id="stats-platform" name="platform" aria-label="Platforma" required>
+            <option value="steam">Steam</option>
+            <option value="epic">Epic Games</option>
+            <option value="psn">PlayStation</option>
+            <option value="xbl">Xbox</option>
+          </select>
+          <input id="stats-nickname" name="nickname" type="text" autocomplete="off" maxlength="80" placeholder="Nick / ID gracza" required>
+          <button class="button" type="submit">Pokaż statystyki</button>
+        </form>
+        <p class="stats-status" id="stats-status" role="status" aria-live="polite"></p>
+        <div class="stats-grid" id="stats-results" hidden></div>
+      </div>
+    </section>
+
+    <section class="about wrap" id="o-nas">
+      <div class="about-grid">
+        <div class="about-art" aria-label="Logo RLCTEAM">
+          <svg class="about-logo" viewBox="0 0 320 150" aria-hidden="true">
+            <defs><linearGradient id="about-logo-color" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".48" stop-color="#eee9e9"/><stop offset=".55" stop-color="#ff5057"/><stop offset="1" stop-color="#ff101d"/></linearGradient></defs>
+            <text x="154" y="106" text-anchor="middle" fill="url(#about-logo-color)" font-family="Arial Black, Impact, sans-serif" font-size="100" font-style="italic" font-weight="900" letter-spacing="-9">RLC</text>
+            <path d="M12 82 304 49 274 69 44 92Z" fill="#080809"/>
+            <text x="171" y="76" text-anchor="middle" fill="#fff" font-family="Arial, sans-serif" font-size="22" font-weight="900">team</text>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <dialog class="auth-dialog" id="auth-dialog" aria-labelledby="auth-title">
+    <div class="auth-content">
+      <button class="auth-close" type="button" id="close-login" aria-label="Zamknij okno logowania">×</button>
+      <p class="eyebrow">RLCCREW account</p>
+      <h2 id="auth-title">Zaloguj się</h2>
+      <p id="auth-description">Zaloguj się e-mailem i hasłem albo przez Discorda.</p>
+      <div class="auth-email">
+        <form class="auth-email-form" id="email-auth-form">
+          <label for="auth-email">E-mail</label>
+          <input id="auth-email" name="email" type="email" autocomplete="email" required>
+          <label for="auth-password">Hasło</label>
+          <input id="auth-password" name="password" type="password" autocomplete="current-password" minlength="6" required>
+          <button class="button" type="submit" id="email-submit">Zaloguj się</button>
+        </form>
+        <button class="auth-mode-toggle" type="button" id="email-mode-toggle">Nie masz konta? Zarejestruj się</button>
+      </div>
+      <div class="auth-divider" aria-hidden="true">lub</div>
+      <div class="auth-providers">
+        <button class="button" type="button" id="login-discord">
+          <svg class="discord-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M20.32 4.37A19.8 19.8 0 0 0 15.46 3l-.24.49a18.4 18.4 0 0 1 4.05 1.22 16.4 16.4 0 0 0-13.54 0A18.4 18.4 0 0 1 9.78 3.49L9.54 3a19.8 19.8 0 0 0-4.86 1.37C1.86 8.1 1.15 11.73 1.47 15.32a19.9 19.9 0 0 0 6.02 3.04l1.23-1.99a12.7 12.7 0 0 1-1.94-.93l.47-.37c3.76 1.73 7.83 1.73 11.54 0l.48.37c-.63.36-1.28.68-1.95.93l1.23 1.99a19.9 19.9 0 0 0 6.02-3.04c.38-4.16-.65-7.76-3.25-10.95ZM8.55 13.2c-1.13 0-2.05-1.04-2.05-2.32 0-1.28.9-2.32 2.05-2.32 1.15 0 2.07 1.05 2.05 2.32 0 1.28-.9 2.32-2.05 2.32Zm6.9 0c-1.13 0-2.05-1.04-2.05-2.32 0-1.28.9-2.32 2.05-2.32 1.15 0 2.07 1.05 2.05 2.32 0 1.28-.9 2.32-2.05 2.32Z"/>
+          </svg>
+          <span>Kontynuuj przez Discord</span>
+        </button>
+        <button class="button button-secondary" type="button" id="logout" hidden>Wyloguj</button>
+      </div>
+      <p class="auth-status" id="auth-status" role="status" aria-live="polite"></p>
+    </div>
+  </dialog>
+
+  <footer>
+    <div class="footer-inner wrap">
+      <a class="footer-brand" href="#start">RLCTEAM</a>
+      <p>© <span id="year">2026</span> RLCTEAM • Rocket League</p>
+    </div>
+  </footer>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    document.getElementById("year").textContent = new Date().getFullYear();
+
+    const statsForm = document.getElementById("stats-form");
+    const statsPlatform = document.getElementById("stats-platform");
+    const statsNickname = document.getElementById("stats-nickname");
+    const statsStatus = document.getElementById("stats-status");
+    const statsResults = document.getElementById("stats-results");
+
+    function showStat(label, value) {
+      const card = document.createElement("div");
+      card.className = "stat-card";
+      const strong = document.createElement("strong");
+      strong.textContent = value || "—";
+      const caption = document.createElement("span");
+      caption.textContent = label;
+      card.append(strong, caption);
+      statsResults.append(card);
+    }
+
+    statsForm.addEventListener("submit", event => {
+      event.preventDefault();
+      const nickname = statsNickname.value.trim();
+      const platform = statsPlatform.value;
+      if (!nickname) {
+        statsStatus.textContent = "Wpisz nick lub ID gracza.";
+        statsNickname.focus();
+        return;
+      }
+
+      const profileUrl = `https://rocketleague.tracker.network/rocket-league/profile/${encodeURIComponent(platform)}/${encodeURIComponent(nickname)}/overview`;
+      statsStatus.textContent = "Otwieranie profilu Tracker Network…";
+      window.open(profileUrl, "_blank", "noopener,noreferrer");
+    });
+
+    const SUPABASE_URL = "https://dcuertdbqornezunljab.supabase.co";
+    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_Gvh86zKxuxVfuWNjXELD3g_b-Kq4IMH";
+    const authDialog = document.getElementById("auth-dialog");
+    const authTitle = document.getElementById("auth-title");
+    const authDescription = document.getElementById("auth-description");
+    const authStatus = document.getElementById("auth-status");
+    const loginDiscord = document.getElementById("login-discord");
+    const emailAuthForm = document.getElementById("email-auth-form");
+    const emailInput = document.getElementById("auth-email");
+    const passwordInput = document.getElementById("auth-password");
+    const emailSubmit = document.getElementById("email-submit");
+    const emailModeToggle = document.getElementById("email-mode-toggle");
+    const authDivider = document.querySelector(".auth-divider");
+    const logoutButton = document.getElementById("logout");
+    const navProfile = document.getElementById("nav-profile");
+    const profileButton = document.getElementById("profile-button");
+    const profileAvatar = document.getElementById("profile-avatar");
+    const profileMenu = document.getElementById("profile-menu");
+    const profileName = document.getElementById("profile-name");
+    const profileEmail = document.getElementById("profile-email");
+    const profileLogout = document.getElementById("profile-logout");
+    const openLogin = document.getElementById("open-login");
+    let emailAuthMode = "login";
+    const supabaseReady = Boolean(window.supabase)
+      && SUPABASE_URL.startsWith("https://")
+      && !SUPABASE_URL.startsWith("WSTAW_")
+      && SUPABASE_PUBLISHABLE_KEY.length > 20
+      && !SUPABASE_PUBLISHABLE_KEY.startsWith("WSTAW_");
+    const authClient = supabaseReady
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY)
+      : null;
+
+    function updateSession(session) {
+      loginDiscord.hidden = Boolean(session);
+      emailAuthForm.hidden = Boolean(session);
+      emailModeToggle.hidden = Boolean(session);
+      authDivider.hidden = Boolean(session);
+      logoutButton.hidden = !session;
+      navProfile.classList.toggle("is-visible", Boolean(session));
+      openLogin.hidden = Boolean(session);
+      if (session) {
+        const metadata = session.user.user_metadata || {};
+        const name = metadata.full_name || metadata.name || metadata.preferred_username || session.user.email || "Discord";
+        const avatar = metadata.avatar_url || metadata.picture;
+        profileName.textContent = name;
+        profileEmail.textContent = session.user.email || "Zalogowano przez Discord";
+        profileAvatar.hidden = !avatar;
+        profileAvatar.alt = `Avatar ${name}`;
+        profileAvatar.src = avatar || "";
+        profileButton.setAttribute("aria-label", `Otwórz profil ${name}`);
+        authStatus.textContent = "Zalogowano.";
+      } else if (authClient) {
+        profileMenu.hidden = true;
+        profileAvatar.removeAttribute("src");
+        authStatus.textContent = "Nie zalogowano.";
+      }
+    }
+
+    profileButton.addEventListener("click", () => {
+      profileButton.classList.add("is-opening");
+      setTimeout(() => profileButton.classList.remove("is-opening"), 650);
+      const isHidden = profileMenu.hidden;
+      profileMenu.hidden = !isHidden;
+      profileMenu.classList.toggle("is-open", isHidden);
+      profileButton.setAttribute("aria-expanded", String(isHidden));
+    });
+
+    profileLogout.addEventListener("click", async () => {
+      if (!authClient) return;
+      const { error } = await authClient.auth.signOut();
+      profileMenu.hidden = true;
+      profileButton.setAttribute("aria-expanded", "false");
+      authStatus.textContent = error ? `Nie udało się wylogować: ${error.message}` : "Wylogowano.";
+    });
+
+    document.addEventListener("click", event => {
+      if (!navProfile.contains(event.target)) {
+        profileMenu.hidden = true;
+        profileButton.setAttribute("aria-expanded", "false");
+      }
+    });
+
+    if (!authClient) {
+      loginDiscord.disabled = true;
+      emailAuthForm.querySelectorAll("input, button").forEach(control => {
+        control.disabled = true;
+      });
+      emailModeToggle.disabled = true;
+      authStatus.textContent = window.supabase
+        ? "Logowanie wymaga konfiguracji projektu Supabase."
+        : "Nie udało się załadować logowania. Odśwież stronę i spróbuj ponownie.";
+    } else {
+      authClient.auth.onAuthStateChange((_event, session) => updateSession(session));
+    }
+
+    document.getElementById("open-login").addEventListener("click", () => authDialog.showModal());
+    document.getElementById("close-login").addEventListener("click", () => authDialog.close());
+    authDialog.addEventListener("click", event => {
+      if (event.target === authDialog) authDialog.close();
+    });
+
+    emailModeToggle.addEventListener("click", () => {
+      emailAuthMode = emailAuthMode === "login" ? "signup" : "login";
+      const isSignup = emailAuthMode === "signup";
+      authTitle.textContent = isSignup ? "Utwórz konto" : "Zaloguj się";
+      authDescription.textContent = isSignup
+        ? "Wpisz e-mail i hasło, aby założyć konto."
+        : "Zaloguj się e-mailem i hasłem albo przez Discorda.";
+      emailSubmit.textContent = isSignup ? "Zarejestruj się" : "Zaloguj się";
+      emailModeToggle.textContent = isSignup
+        ? "Masz już konto? Zaloguj się"
+        : "Nie masz konta? Zarejestruj się";
+      passwordInput.autocomplete = isSignup ? "new-password" : "current-password";
+      authStatus.textContent = "";
+    });
+
+    emailAuthForm.addEventListener("submit", async event => {
+      event.preventDefault();
+      if (!authClient) return;
+
+      emailSubmit.disabled = true;
+      emailModeToggle.disabled = true;
+      loginDiscord.disabled = true;
+      authStatus.textContent = emailAuthMode === "signup"
+        ? "Tworzenie konta…"
+        : "Logowanie…";
+
+      const email = emailInput.value.trim();
+      const password = passwordInput.value;
+      const redirectTo = window.location.href.split(/[?#]/)[0];
+
+      try {
+        if (emailAuthMode === "signup") {
+          const { data, error } = await authClient.auth.signUp({
+            email,
+            password,
+            options: { emailRedirectTo: redirectTo }
+          });
+          if (error) {
+            authStatus.textContent = `Nie udało się utworzyć konta: ${error.message}`;
+          } else if (!data.session) {
+            authStatus.textContent = "Konto utworzone. Sprawdź pocztę i potwierdź adres e-mail.";
+          }
+        } else {
+          const { error } = await authClient.auth.signInWithPassword({ email, password });
+          if (error) authStatus.textContent = `Nie udało się zalogować: ${error.message}`;
+        }
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        authStatus.textContent = `Wystąpił błąd logowania: ${message}`;
+      } finally {
+        emailSubmit.disabled = false;
+        emailModeToggle.disabled = false;
+        loginDiscord.disabled = false;
+      }
+    });
+
+    async function signIn(provider) {
+      if (!authClient) return;
+      loginDiscord.disabled = true;
+      authStatus.textContent = "Łączenie z dostawcą logowania…";
+      const redirectTo = window.location.href.split(/[?#]/)[0];
+      try {
+        const { error } = await authClient.auth.signInWithOAuth({
+          provider,
+          options: { redirectTo }
+        });
+        if (error) authStatus.textContent = `Nie udało się rozpocząć logowania: ${error.message}`;
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        authStatus.textContent = `Nie udało się rozpocząć logowania: ${message}`;
+      } finally {
+        loginDiscord.disabled = false;
+      }
+    }
+
+    loginDiscord.addEventListener("click", () => signIn("discord"));
+    logoutButton.addEventListener("click", async () => {
+      if (!authClient) return;
+      try {
+        const { error } = await authClient.auth.signOut();
+        authStatus.textContent = error ? `Nie udało się wylogować: ${error.message}` : "Wylogowano.";
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        authStatus.textContent = `Nie udało się wylogować: ${message}`;
+      }
+    });
+  </script>
+</body>
+</html>
